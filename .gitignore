@@ -31,7 +31,18 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+backend/.env
+
+# Python / FastAPI backend
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.venv/
+*.pyc
+*.db
+*.sqlite3
+eng.traineddata
 
 # typescript
 *.tsbuildinfo
