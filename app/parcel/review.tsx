@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { AlertTriangle, CheckCircle2, Image as ImageIcon, Search, UserCheck } from 'lucide-react-native';
+import { Image as ImageIcon, Search, UserCheck } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
@@ -140,8 +140,6 @@ export default function ParcelReviewScreen() {
     }
   };
 
-  const isExact = initialData.matchType === 'exact';
-
   return (
     <View style={styles.screen}>
       <AppHeader title="Parcel Review" showBack hideNotificationBell />
@@ -164,24 +162,6 @@ export default function ParcelReviewScreen() {
           <Text style={styles.photoCaption}>
             Original Parcel Photograph • {initialData.receivedDate} at{' '}
             {initialData.receivedTime}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.matchBanner,
-            isExact ? styles.matchExact : styles.matchReview,
-          ]}
-        >
-          {isExact ? (
-            <CheckCircle2 size={18} color={COLORS.success} />
-          ) : (
-            <AlertTriangle size={18} color={COLORS.warning} />
-          )}
-          <Text style={styles.matchText}>
-            {isExact
-              ? `Exact match (${Math.round(initialData.confidence * 100)}% confidence). Please verify below.`
-              : `Review required (${initialData.matchType.replace('_', ' ')}). Confirm or search resident manually.`}
           </Text>
         </View>
 
@@ -337,17 +317,6 @@ const styles = StyleSheet.create({
     gap: SPACING.xs,
   },
   photoCaption: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.textSecondary, marginTop: SPACING.sm, textAlign: 'center' },
-  matchBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-  },
-  matchExact: { backgroundColor: COLORS.successLight, borderColor: '#BBF7D0' },
-  matchReview: { backgroundColor: COLORS.warningLight, borderColor: COLORS.warningBorder },
-  matchText: { flex: 1, fontFamily: FONTS.medium, fontSize: 13, color: COLORS.textPrimary },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.lg,
