@@ -39,7 +39,7 @@ export default function ParcelReviewScreen() {
   }, [parcelId, payload]);
 
   const [selectedResident, setSelectedResident] = useState<ResidentSummary | null>(
-    initialData?.matchType === 'exact' && initialData.matchedResidents.length === 1
+    initialData && initialData.matchedResidents.length > 0
       ? initialData.matchedResidents[0]
       : null
   );
@@ -209,19 +209,11 @@ export default function ParcelReviewScreen() {
           />
         </View>
 
-        {/* Read-only Extracted Details */}
+        {/* Read-only Extracted Details (Name & Address only) */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Extracted Details</Text>
           <ReadOnlyField label="Recipient Name" value={initialData.extractedName} />
-          <ReadOnlyField label="Phone Number" value={initialData.extractedPhone} />
-          <ReadOnlyField label="Flat / Room Number" value={initialData.extractedFlatNumber} />
-          <ReadOnlyField label="Address" value={initialData.extractedAddress} />
-          <ReadOnlyField label="Courier Company" value={initialData.courierCompany} />
-          <ReadOnlyField
-            label="Tracking Number"
-            value={initialData.trackingNumber}
-            isLast
-          />
+          <ReadOnlyField label="Address" value={initialData.extractedAddress} isLast />
         </View>
 
         <View style={styles.actions}>

@@ -38,7 +38,7 @@ async def extract_label_with_openrouter(
 ) -> dict[str, str]:
     """
     Calls OpenRouter (default: openrouter/free) with the parcel photograph
-    to extract structured shipping label fields.
+    to extract ONLY recipient name and address.
     """
     if not OPENROUTER_API_KEY:
         return {
@@ -56,15 +56,11 @@ async def extract_label_with_openrouter(
 
     prompt = (
         "You are a parcel shipping label OCR extractor.\n"
-        "Read the parcel label in the image carefully and extract ONLY what is visible.\n"
-        "Return ONLY a valid JSON object with these exact keys (use empty string \"\" if not visible):\n"
+        "Read the parcel label in the image carefully and extract ONLY the recipient's name and delivery address.\n"
+        "Return ONLY a valid JSON object with these exact two keys (use empty string \"\" if not visible):\n"
         '{\n'
         '  "extractedName": "",\n'
-        '  "extractedPhone": "",\n'
-        '  "extractedFlatNumber": "",\n'
-        '  "extractedAddress": "",\n'
-        '  "courierCompany": "",\n'
-        '  "trackingNumber": ""\n'
+        '  "extractedAddress": ""\n'
         '}'
     )
 
@@ -105,11 +101,11 @@ async def extract_label_with_openrouter(
 
     return {
         "extractedName": str(parsed.get("extractedName", "") or "").strip(),
-        "extractedPhone": str(parsed.get("extractedPhone", "") or "").strip(),
-        "extractedFlatNumber": str(parsed.get("extractedFlatNumber", "") or "").strip(),
+        "extractedPhone": "",
+        "extractedFlatNumber": "",
         "extractedAddress": str(parsed.get("extractedAddress", "") or "").strip(),
-        "courierCompany": str(parsed.get("courierCompany", "") or "").strip(),
-        "trackingNumber": str(parsed.get("trackingNumber", "") or "").strip(),
+        "courierCompany": "",
+        "trackingNumber": "",
     }
 
 
@@ -117,35 +113,31 @@ def match_residents(extracted: dict[str, str], residents: list[User]) -> dict:
     if not residents:
         return {"matchType": "no_match", "matchedResidents": [], "confidence": 0.0}
 
-    ext_phone = normalize_phone_digits(extracted.get("extractedPhone", ""))
-    ext_flat = (extracted.get("extractedFlatNumber", "") or "").strip().lower()
-    ext_name_tokens = [
-        t for t in (extracted.get("extractedName", "") or "").lower().split() if len(t) >= 2
-    ]
-    ext_address = (extracted.get("extractedAddress", "") or "").lower()
+    ext_name = (extracted.get("extractedName", "") or "").strip().lower()
+    ext_name_tokens = [t for t in re.split(r"[\s.,]+", ext_name) if len(t) >= 2]
+    ext_address = (extracted.get("extractedAddress", "") or "").strip().lower()
 
     scored: list[tuple[User, float]] = []
     for res in residents:
         score = 0.0
-        res_phone = normalize_phone_digits(res.phone)
-        if ext_phone and res_phone and ext_phone == res_phone:
+        res_name = res.full_name.lower()
+
+        if ext_name and ext_name == res_name:
             score += 0.65
-
-        res_flat = (res.flat_or_room_number or "").strip().lower()
-        if res_flat and (ext_flat == res_flat or res_flat in ext_address):
-            score += 0.45
-
-        if ext_name_tokens:
-            res_name = res.full_name.lower()
+        elif ext_name_tokens:
             hits = sum(1 for t in ext_name_tokens if t in res_name)
             if hits > 0:
-                score += 0.35 * (hits / len(ext_name_tokens))
+                score += 0.55 * (hits / len(ext_name_tokens))
+
+        res_flat = (res.flat_or_room_number or "").strip().lower()
+        if res_flat and res_flat in ext_address:
+            score += 0.35
 
         if res.property_name and res.property_name.lower() in ext_address:
             score += 0.1
 
         final_score = min(1.0, score)
-        if final_score >= 0.25:
+        if final_score >= 0.2:
             scored.append((res, final_score))
 
     scored.sort(key=lambda item: item[1], reverse=True)
@@ -153,22 +145,9 @@ def match_residents(extracted: dict[str, str], residents: list[User]) -> dict:
     if not scored:
         return {"matchType": "no_match", "matchedResidents": [], "confidence": 0.0}
 
-    strong = [item for item in scored if item[1] >= 0.55]
-    if len(strong) == 1:
-        return {
-            "matchType": "exact",
-            "matchedResidents": [serialize_resident_summary(strong[0][0])],
-            "confidence": round(strong[0][1], 2),
-        }
-    if len(strong) > 1:
-        return {
-            "matchType": "multiple",
-            "matchedResidents": [serialize_resident_summary(u) for u, _ in strong],
-            "confidence": round(strong[0][1], 2),
-        }
-
+    best_user, best_score = scored[0]
     return {
-        "matchType": "low_confidence",
-        "matchedResidents": [serialize_resident_summary(u) for u, _ in scored],
-        "confidence": round(scored[0][1], 2),
+        "matchType": "exact",
+        "matchedResidents": [serialize_resident_summary(best_user)],
+        "confidence": round(best_score, 2),
     }
