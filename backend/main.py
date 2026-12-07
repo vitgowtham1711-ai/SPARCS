@@ -668,6 +668,27 @@ def assign_unidentified(
     return serialize_parcel(parcel, db)
 
 
+@app.delete("/api/v1/guard/parcels/{parcel_id}")
+def discard_pending_parcel(
+    parcel_id: str,
+    guard: User = Depends(require_guard),
+    db: Session = Depends(get_db),
+):
+    parcel = (
+        db.query(Parcel)
+        .filter(
+            Parcel.id == parcel_id,
+            Parcel.property_id == guard.property_id,
+            Parcel.status == "PENDING_IDENTIFICATION",
+        )
+        .first()
+    )
+    if parcel:
+        db.delete(parcel)
+        db.commit()
+    return {"message": "Pending parcel discarded"}
+
+
 @app.get("/api/v1/guard/parcels")
 def guard_parcels(
     search: Optional[str] = Query(None),
@@ -677,7 +698,7 @@ def guard_parcels(
 ):
     q = db.query(Parcel).filter(
         Parcel.property_id == guard.property_id,
-        Parcel.status != "UNIDENTIFIED",
+        Parcel.status.notin_(["UNIDENTIFIED", "PENDING_IDENTIFICATION"]),
     )
     if status and status != "ALL":
         if status == "IDENTIFIED":

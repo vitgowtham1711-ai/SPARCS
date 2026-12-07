@@ -17,6 +17,7 @@ import { AppHeader } from '../../src/components/navigation/AppHeader';
 import { COLORS, FONTS, RADIUS, SHADOWS, SPACING } from '../../src/constants/theme';
 import { getCachedOcrResult, ocrService } from '../../src/services/ocr';
 import { lockerService } from '../../src/services/locker';
+import { parcelService } from '../../src/services/parcel';
 import { residentService } from '../../src/services/resident';
 import { ApiError, OcrExtractionResult, ResidentSummary } from '../../src/types';
 
@@ -211,12 +212,13 @@ export default function ParcelReviewScreen() {
           <PrimaryButton
             title="Retake Photograph"
             variant="secondary"
-            onPress={() =>
+            onPress={async () => {
+              await parcelService.discardPendingParcel(initialData.parcelId);
               router.replace({
                 pathname: '/(guard)/capture',
                 params: { retryParcelId: initialData.parcelId },
-              })
-            }
+              });
+            }}
           />
         </View>
       </ScrollView>

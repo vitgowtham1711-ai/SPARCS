@@ -212,7 +212,12 @@ export const parcelService = {
   }): Promise<Parcel[]> {
     if (APP_CONFIG.useMockApi) {
       const current = getMockCurrentUser();
-      let list = mockParcels.filter((p) => p.propertyId === current?.propertyId);
+      let list = mockParcels.filter(
+        (p) =>
+          p.propertyId === current?.propertyId &&
+          p.status !== 'PENDING_IDENTIFICATION' &&
+          p.status !== 'UNIDENTIFIED'
+      );
 
       if (params?.status && params.status !== 'ALL') {
         if (params.status === 'IDENTIFIED') {
@@ -262,6 +267,21 @@ export const parcelService = {
       return response.data;
     } catch (error) {
       throw normalizeApiError(error);
+    }
+  },
+
+  async discardPendingParcel(parcelId: string): Promise<void> {
+    if (APP_CONFIG.useMockApi) {
+      mockParcels = mockParcels.filter(
+        (p) => !(p.id === parcelId && p.status === 'PENDING_IDENTIFICATION')
+      );
+      return;
+    }
+
+    try {
+      await apiClient.delete(`/api/v1/guard/parcels/${encodeURIComponent(parcelId)}`);
+    } catch {
+      // Ignore cleanup errors on cancel/retake
     }
   },
 
